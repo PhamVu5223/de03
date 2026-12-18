@@ -1,10 +1,17 @@
 <?php
-// Mặc định dùng MySQL của WAMP (root, không mật khẩu).
-// Khi chạy bằng Docker hoặc trên cloud thì lấy thông tin từ biến môi trường.
+// Thứ tự lấy cấu hình:
+// 1. Biến môi trường (Docker)
+// 2. File config.php (InfinityFree, do GitHub Actions tạo ra khi deploy)
+// 3. Giá trị mặc định (WAMP: root, không mật khẩu)
 function env(string $key, string $default): string
 {
+    static $config = null;
+    if ($config === null) {
+        $file = __DIR__ . '/config.php';
+        $config = is_file($file) ? require $file : [];
+    }
     $value = getenv($key);
-    return $value === false ? $default : $value;
+    return $value !== false ? $value : ($config[$key] ?? $default);
 }
 
 function connectDb(): PDO
@@ -19,10 +26,6 @@ function connectDb(): PDO
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ];
-    // MySQL trên cloud bắt buộc SSL: đặt DB_SSL=true
-    if (env('DB_SSL', 'false') === 'true') {
-        $options[PDO::MYSQL_ATTR_SSL_CA] = '/etc/ssl/certs/ca-certificates.crt';
-    }
 
     $pdo = new PDO($dsn, env('DB_USER', 'root'), env('DB_PASS', ''), $options);
     $pdo->exec('CREATE TABLE IF NOT EXISTS `user` (
