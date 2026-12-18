@@ -1,0 +1,43 @@
+name: de03
+
+services:
+  app:
+    build: .
+    image: ${DOCKER_USER:-local}/de03:latest
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: de03
+      DB_USER: root
+      DB_PASS: root
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: de03
+    volumes:
+      - de03_mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      - db
+
+volumes:
+  de03_mysqldata:
+    name: de03_mysqldata
